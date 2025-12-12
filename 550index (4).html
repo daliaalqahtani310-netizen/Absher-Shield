@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>حصانة — نظام أمني ذكي (النسخة النهائية)</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' https:; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:;">
+<style>
+:root{
+  --green:#2d6a4f; --dark-green:#172f23; --danger:#b30000; --yellow:#d4aa00; --bg:#f4f7f6; --glass: rgba(255,255,255,0.7);
+  --lux-acc: linear-gradient(90deg,#f7e7c6,#fff5e6);
+}
+*{box-sizing:border-box}
+body{
+  margin:0; font-family:"Tajawal", "Segoe UI", Tahoma, sans-serif; background:linear-gradient(180deg,#f4f7f6,#eef6f1); color:#072d15;
+  transition:background .25s;
+  -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+}
+header{
+  background:var(--dark-green); color:#fff; padding:18px 20px; display:flex; align-items:center; gap:14px;
+  box-shadow:0 10px 40px rgba(11,20,14,0.12);
+  position:sticky; top:0; z-index:40;
+}
+.header-title{font-size:20px; font-weight:900; letter-spacing:0.2px}
+.logo {
+  background:var(--glass); color:var(--dark-green); padding:10px 12px; border-radius:12px; font-weight:900; box-shadow:inset 0 -3px 10px rgba(0,0,0,0.02);
+}
+nav{display:flex; gap:8px; padding:12px; justify-content:center; background:transparent; margin-top:8px}
+nav button{
+  background:transparent; color:var(--dark-green); border:1px solid rgba(45,106,79,0.12); padding:8px 12px; border-radius:10px; cursor:pointer; font-weight:800;
+  transition:all .18s; backdrop-filter:blur(4px);
+}
+nav button.active{ background:var(--green); color:#fff; border-color:transparent; box-shadow:0 8px 26px rgba(45,106,79,0.12) }
+.container{max-width:1100px; margin:18px auto; padding:0 14px}
+.grid{display:grid; grid-template-columns: 1fr 360px; gap:18px; align-items:start}
+@media(max-width:980px){ .grid{grid-template-columns:1fr; padding-bottom:60px} nav{flex-wrap:wrap} }
+.card{background:linear-gradient(180deg,#fff, #fbfffb); padding:16px; border-radius:14px; box-shadow:0 12px 30px rgba(6,12,10,0.04); border-left:6px solid var(--green)}
+.card.danger{border-left-color:var(--danger)}
+.small{padding:10px}
+label{display:block; font-weight:800; margin-top:8px}
+input, select, textarea{width:100%; padding:10px; margin-top:6px; border-radius:10px; border:1px solid #e6f0ea; background:transparent}
+.action-btn{width:100%; padding:12px; border-radius:10px; border:none; background:var(--green); color:#fff; font-weight:900; cursor:pointer; margin-top:10px; letter-spacing:0.6px}
+.action-btn.alt{background:var(--dark-green)}
+.action-btn.warn{background:var(--danger)}
+.action-btn.yellow{background:var(--yellow); color:#2b1f00}
+#riskBar{height:18px; background:#eef6f0; border-radius:12px; overflow:hidden; margin-top:10px; border:1px solid #e6f2ea}
+#riskFill{height:100%; width:0; background:var(--green); transition:width .6s, background .4s}
+.result-box{display:none; padding:14px; border-radius:12px; margin-top:12px; font-weight:800; font-size:15px}
+.result-safe{background:linear-gradient(180deg,#f0fbf5,#ecf9f2); color:var(--dark-green); border:1px solid #bfe6cf}
+.result-warn{background:linear-gradient(180deg,#fff8ec,#fff3d8); color:#6b4f00; border:1px solid #f0d88a}
+.result-danger{background:linear-gradient(180deg,#fff0f0,#ffecec); color:var(--danger); border:1px solid #f2bdbd}
+#topAlert{position:fixed; top:-120px; left:50%; transform:translateX(-50%); padding:12px 18px; border-radius:12px; color:#fff; font-weight:900; z-index:9999; box-shadow:0 12px 40px rgba(0,0,0,0.18); transition:top .35s}
+#topAlert.green{background:var(--dark-green)}
+#topAlert.yellow{background:var(--yellow); color:#2b1f00}
+#topAlert.red{background:var(--danger)}
+#flash{position:fixed; inset:0; background:rgba(179,0,0,0.12); pointer-events:none; opacity:0; transition:opacity .12s; z-index:850}
+.shake{animation:shake .6s}
+@keyframes shake{0%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}100%{transform:translateX(0)}}
+.panel{display:flex; flex-direction:column; gap:12px}
+.stat{display:flex; justify-content:space-between; align-items:center; padding:10px; border-radius:10px; background:linear-gradient(180deg,#fbfffb,#f2faf4); border:1px solid #e8f3ee}
+.stat strong{color:var(--dark-green); font-size:16px}
+.table{width:100%; border-collapse:collapse; font-size:14px}
+.table th, .table td{border:1px solid #e8f3ee; padding:8px; text-align:center}
+.table th{background:#f4fbf7}
+.actionMsg{display:none; padding:10px; margin-top:10px; border-radius:8px; font-weight:800; color:#fff}
+#downloadReport{background:linear-gradient(90deg,#0f6b37,#0b5a2e); color:#fff; padding:10px;border-radius:8px;border:none; cursor:pointer; font-weight:800; width:100%}
+.pitch{background:linear-gradient(180deg,#fff,#fbfffb); padding:12px; border-radius:8px; box-shadow:0 6px 18px rgba(0,0,0,0.04)}
+.small-controls{display:flex; gap:8px; flex-wrap:wrap}
+.option-row{display:flex; gap:8px; margin-top:8px}
+.footer-actions{display:flex; gap:8px; margin-top:12px; flex-wrap:wrap}
+.badge{display:inline-block; padding:6px 10px; border-radius:999px; background:var(--lux-acc); font-weight:900; color:#6b4f00; border:1px solid rgba(0,0,0,0.03)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">حصانة</div>
+  <div class="header-title">نظام حصانة — كشف السلوك المشبوه وحماية الدخول</div>
+</header>
+
+<nav aria-label="القوائم">
+  <button class="active" data-tab="home">الرئيسية</button>
+  <button data-tab="analysis">التحليل</button>
+  <button data-tab="actions">الإجراءات</button>
+  <button data-tab="team">الفريق</button>
+  <button data-tab="future">التطوير & التأثير</button>
+  <button data-tab="pitch">عرض سريع (Pitch)</button>
+</nav>
+
+<div id="topAlert" aria-hidden="true" role="alert"></div>
+<div id="flash" aria-hidden="true"></div>
+
+<div class="container">
+  <div class="grid">
+    <main>
+      <section id="home" class="card" style="display:block">
+        <h2>مرحبًا في حصانة</h2>
+        <p>نظام ذكي لتحليل سلوك تسجيل الدخول، كشف الأنشطة المشبوهة، وتفعيل إجراءات حماية تلقائية قابلة للدمج مع المنصات الحكومية.</p>
+
+        <div class="small-controls" style="margin-top:12px">
+          <button id="enableSound" class="action-btn">🔊 تفعيل صوت التنبيهات</button>
+          <button id="genReport" class="action-btn alt">📝 توليد تقرير التحليلات (TXT)</button>
+          <button id="exportJSON" class="action-btn" style="background:#0a5">⬇️ تنزيل سجل JSON</button>
+          <button id="clearData" class="action-btn warn">🗑 مسح السجلات</button>
+        </div>
+
+        <div style="margin-top:12px">
+          <span class="badge">خاتم الفريق: حصانة</span>
+        </div>
+      </section>
+
+      <section id="analysis" class="card" style="display:none" aria-labelledby="analysisTitle">
+        <h2 id="analysisTitle">محاكاة التحليل الأمني (AI محاكاة)</h2>
+
+        <label for="location">الموقع الجغرافي (اختاري):</label>
+        <select id="location" aria-label="الموقع">
+          <option value="sa">السعودية</option>
+          <option value="other">دولة أخرى</option>
+        </select>
+
+        <label for="device">هل الجهاز جديد؟</label>
+        <select id="device" aria-label="جهاز جديد">
+          <option value="no">لا</option>
+          <option value="yes">نعم</option>
+        </select>
+
+        <label for="attempts">عدد محاولات الدخول:</label>
+        <input type="number" id="attempts" value="1" min="0" inputmode="numeric" aria-label="محاولات الدخول">
+
+        <label for="time">وقت الدخول:</label>
+        <select id="time" aria-label="وقت الدخول">
+          <option value="day">نهار</option>
+          <option value="night">ليل</option>
+          <option value="dawn">فجر</option>
+        </select>
+
+        <label for="browser">نوع المتصفح/الوصول (مثال):</label>
+        <select id="browser" aria-label="المتصفح">
+          <option value="chrome">Chrome</option>
+          <option value="safari">Safari</option>
+          <option value="other">Other</option>
+        </select>
+
+        <div class="option-row">
+          <button id="analyzeBtn" class="action-btn">🔍 تحليل الآن</button>
+          <button id="simulateBtn" class="action-btn alt" style="background:var(--dark-green)">⚡ تشغيل سيناريوهات تلقائية</button>
+        </div>
+
+        <div id="riskBar" aria-hidden="true"><div id="riskFill" role="progressbar" aria-valuemin="0" aria-valuemax="100"></div></div>
+
+        <div id="resultBox" class="result-box" role="status" aria-live="polite"></div>
+
+        <div style="margin-top:10px">
+          <h4>سجل التحليلات (آخر 10)</h4>
+          <table class="table" id="logTable" aria-describedby="logDescription">
+            <caption id="logDescription" style="display:none">سجل نتائج التحليل</caption>
+            <thead><tr><th>النتيجة</th><th>النسبة</th><th>مستوى الخطر</th><th>الوقت</th></tr></thead>
+            <tbody id="logBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="actions" class="card" style="display:none">
+        <h2>الإجراءات الأمنية</h2>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px">
+          <button id="actionLock" class="action-btn warn">🔴 تعليق الجلسة</button>
+          <button id="action2fa" class="action-btn yellow">🟡 طلب رمز إضافي</button>
+          <button id="actionReport" class="action-btn" style="grid-column:span 2">🟢 تبليغ الجهات الأمنية</button>
+        </div>
+
+        <div id="actionMsg" class="actionMsg" style="display:none" role="status" aria-live="polite"></div>
+
+        <h4 style="margin-top:12px">سجل الإجراءات</h4>
+        <table class="table" id="actionLog" aria-describedby="actionLogDesc">
+          <caption id="actionLogDesc" style="display:none">سجل إجراءات الأمان</caption>
+          <thead><tr><th>الإجراء</th><th>الحالة</th><th>الوقت</th></tr></thead>
+          <tbody id="actionBody"></tbody>
+        </table>
+      </section>
+
+      <section id="team" class="card" style="display:none">
+        <h2>فريق حصانة</h2>
+        <p>نحن فريق متحمس ومبدع، شغوف باستكشاف الأفكار الجديدة وتحويلها إلى حلول عملية ومبتكرة. نعمل معًا بروح التعاون والتحدي لنقدم أفضل ما لدينا.</p>
+        <ul>
+          <li>ماريا المعاوي</li>
+          <li>داليا القحطاني</li>
+        </ul>
+      </section>
+
+      <section id="future" class="card" style="display:none">
+        <h2>التطوير المستقبلي & التأثير المتوقع</h2>
+        <div class="pitch">
+          <h4>التأثير المتوقع</h4>
+          <ul>
+            <li>تقليل محاولات الدخول المشبوهة بنسبة ~40% خلال أول 6 أشهر بعد التكامل.</li>
+            <li>رفع دقة اكتشاف الأنشطة غير الطبيعية وتحسين استجابة الطوارئ.</li>
+            <li>تمكين الجهات الحكومية من مراقبة منهجيات الهجوم وإغلاقها بسرعة.</li>
+          </ul>
+
+          <h4>خطة التطوير (مراحل قصيرة المدى)</h4>
+          <ol>
+            <li>دمج بيانات حقيقية لتدريب نموذج ML. </li>
+            <li>بناء API آمن للتكامل مع منصات حكومية.</li>
+            <li>إضافة مصادقة متعددة الطبقات وبصمة سلوكية حقيقية.</li>
+            <li>لوحة تحكم جهات أمنية تعرض هجمات حية وتقارير يومية.</li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="pitch" class="card" style="display:none">
+        <h2>عرض سريع (Pitch) — جاهز للإلقاء</h2>
+        <div class="pitch">
+          <p><strong>السلام عليكم،</strong> نحن فريق <strong>حصانة</strong>. مشروعنا: نظام ذكي لتحليل سلوك تسجيل الدخول وكشف الأنشطة المشبوهة وتفعيل إجراءات حماية فورية.</p>
+          <p>المشكلة: منصات الحكومة تتعرض لمئات - آلاف محاولات الدخول المشبوهة يوميًا، والأنظمة التقليدية لا تميز السلوك المشبوه بدقة.</p>
+          <p>الحل: نظام حصانة يراقب السلوك ويقيّم المخاطر لحظيًا — يعلّق الجلسة، يطلب رمز تحقق، أو يبلغ الجهات عند الحاجة.</p>
+          <p>التأثير المتوقع: تقليل محاولات الدخول المشبوهة ~40%، وتحسين الاستجابة للحوادث وحماية المستخدمين.</p>
+          <p><strong>شكراً — أي أسئلة؟</strong></p>
+        </div>
+      </section>
+    </main>
+
+    <aside>
+      <div class="panel">
+        <div class="card small">
+          <h3>لوحة تحكم سريعة</h3>
+          <div class="stat"><span>إجمالي التحليلات</span><strong id="statTotal">0</strong></div>
+          <div class="stat"><span>أعلى خطر سجل</span><strong id="statMax">0%</strong></div>
+          <div class="stat"><span>متوسط الخطر</span><strong id="statAvg">0%</strong></div>
+        </div>
+
+        <div class="card small">
+          <h4>أهم التنبيهات</h4>
+          <ul id="alertsList" style="padding-left:14px; margin:0"></ul>
+        </div>
+
+        <div class="card small">
+          <h4>تحميل التقرير</h4>
+          <button id="downloadReport">⬇️ تحميل تقرير (TXT)</button>
+        </div>
+
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- multiple audio sources (will only play after user action due to browser rules) -->
+<audio id="alertSound" preload="auto">
+  <source src="https://www.soundjay.com/buttons/sounds/beep-07.mp3" type="audio/mpeg">
+  <source src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg" type="audio/ogg">
+</audio>
+
+<script>
+'use strict';
+
+/* -------------------------
+   Constants & persistent keys
+   ------------------------- */
+const STORAGE_KEYS = {
+  LOGS: 'hisanah_analysis_logs_v2',
+  ACTIONS: 'hisanah_action_logs_v2',
+  SETTINGS: 'hisanah_settings_v2'
+};
+
+const DEFAULT_THRESHOLDS = { low: 40, medium: 70, high: 85 };
+
+/* -------------------------
+   Utility helpers
+   ------------------------- */
+const nowTime = (() => {
+  const fmt = new Intl.DateTimeFormat('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  return () => fmt.format(new Date());
+})();
+
+function saveJSON(key, value){ localStorage.setItem(key, JSON.stringify(value)); }
+function loadJSON(key, fallback){ try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch(e){ return fallback; } }
+function clamp(v, a=0, b=100){ return Math.max(a, Math.min(b, v)); }
+function debounce(fn, wait=300){ let t; return (...args)=>{ clearTimeout(t); t = setTimeout(()=>fn(...args), wait); }; }
+
+/* -------------------------
+   State (in-memory + persistent)
+   ------------------------- */
+let analysisLogs = loadJSON(STORAGE_KEYS.LOGS, []);
+let actionLogs = loadJSON(STORAGE_KEYS.ACTIONS, []);
+let settings = loadJSON(STORAGE_KEYS.SETTINGS, { alertSoundEnabled: false, thresholds: DEFAULT_THRESHOLDS });
+let stats = { total: analysisLogs.length || 0, sumPercent: analysisLogs.reduce((s,r)=>s+(r.percent||0),0), max: analysisLogs.reduce((m,r)=>Math.max(m,(r.percent||0)),0) };
+
+/* -------------------------
+   DOM refs
+   ------------------------- */
+const topAlert = document.getElementById('topAlert');
+const flash = document.getElementById('flash');
+const alertSound = document.getElementById('alertSound');
+
+const statTotal = document.getElementById('statTotal');
+const statMax = document.getElementById('statMax');
+const statAvg = document.getElementById('statAvg');
+const logBody = document.getElementById('logBody');
+const actionBody = document.getElementById('actionBody');
+const alertsList = document.getElementById('alertsList');
+
+const riskFill = document.getElementById('riskFill');
+const resultBox = document.getElementById('resultBox');
+const enableSoundBtn = document.getElementById('enableSound');
+
+/* -------------------------
+   Safe Top alert / Effects
+   ------------------------- */
+function showTopAlert(text, type='red'){
+  topAlert.className = '';
+  topAlert.innerText = text;
+  topAlert.classList.add(type==='red' ? 'red' : type==='yellow' ? 'yellow' : 'green');
+  topAlert.style.top = '24px';
+  setTimeout(()=> topAlert.style.top = '-140px', 3500);
+}
+function flashOn(ms=400){ flash.style.opacity = 1; setTimeout(()=> flash.style.opacity = 0, ms); }
+function shakeBody(){ document.body.classList.add('shake'); setTimeout(()=> document.body.classList.remove('shake'), 600); }
+
+/* -------------------------
+   Risk model (improved)
+   ------------------------- */
+const WEIGHTS = {
+  locationOther: 0.28,
+  deviceNew: 0.18,
+  attemptsModerate: 0.12,
+  attemptsHigh: 0.22,
+  timeDawn: 0.12,
+  browserOther: 0.08,
+  historyBoostMax: 0.10
+};
+
+function calculateRisk({location, device, attempts, timeOfDay, browser}){
+  let score = 0;
+  const reasons = [];
+
+  if(location === 'other'){ score += WEIGHTS.locationOther * 100; reasons.push('دخول من دولة مختلفة'); }
+  if(device === 'yes'){ score += WEIGHTS.deviceNew * 100; reasons.push('جهاز جديد'); }
+  if(attempts > 5 && attempts <=10){ score += WEIGHTS.attemptsModerate * 100; reasons.push('عدد محاولات مرتفع'); }
+  if(attempts > 10){ score += WEIGHTS.attemptsHigh * 100; reasons.push('محاولات كثيرة جداً'); }
+  if(timeOfDay === 'dawn'){ score += WEIGHTS.timeDawn * 100; reasons.push('وقت دخول غير معتاد (فجر)'); }
+  if(browser === 'other'){ score += WEIGHTS.browserOther * 100; reasons.push('متصفح/أداة وصول غير معتادة'); }
+
+  // history-based small confidence boost (الأرشيف)
+  const similar = analysisLogs.filter(l => l.meta && l.meta.location===location && l.meta.device===device).length;
+  if(similar > 2){
+    const boost = Math.min(WEIGHTS.historyBoostMax * 100, similar * 2);
+    score += boost;
+    reasons.push('سجل سلوك مشابه سابق');
+  }
+
+  let percent = clamp(Math.round(score));
+  // map to level using settings thresholds
+  const t = settings.thresholds || DEFAULT_THRESHOLDS;
+  let level = 'منخفض';
+  if(percent >= t.high) level = 'حرج';
+  else if(percent >= t.medium) level = 'عالي';
+  else if(percent >= t.low) level = 'متوسط';
+
+  return { percent, level, reasons };
+}
+
+/* -------------------------
+   UI updates & rendering
+   ------------------------- */
+function updateStats(record){
+  stats.total = (stats.total || 0) + 1;
+  stats.sumPercent = (stats.sumPercent || 0) + (record.percent || 0);
+  stats.max = Math.max(stats.max || 0, record.percent || 0);
+  statTotal.innerText = stats.total;
+  statMax.innerText = stats.max + '%';
+  statAvg.innerText = stats.total ? Math.round(stats.sumPercent / stats.total) + '%' : '0%';
+}
+
+function renderLog(){
+  logBody.innerHTML = '';
+  const last = analysisLogs.slice(-10).reverse();
+  last.forEach(l => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${escapeHtml(l.level)} - ${escapeHtml((l.reasons||[]).slice(0,2).join(', ') || 'لا توجد')}</td>
+                    <td>${l.percent}%</td>
+                    <td>${escapeHtml(l.level)}</td>
+                    <td>${escapeHtml(l.time)}</td>`;
+    logBody.appendChild(tr);
+  });
+}
+
+function renderActionLog(){
+  actionBody.innerHTML = '';
+  actionLogs.slice(0,12).forEach(a=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${escapeHtml(a.action)}</td><td>${escapeHtml(a.type)}</td><td>${escapeHtml(a.time)}</td>`;
+    actionBody.appendChild(tr);
+  });
+}
+
+function addAlert(text){
+  const li = document.createElement('li');
+  li.innerText = `${nowTime()} — ${text}`;
+  alertsList.prepend(li);
+  while(alertsList.children.length > 6) alertsList.removeChild(alertsList.lastChild);
+}
+
+/* -------------------------
+   Escape helper
+   ------------------------- */
+function escapeHtml(s){ if(!s && s!==0) return ''; return String(s).replace(/[&<>"']/g, function(m){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]); }); }
+
+/* -------------------------
+   Save state helpers
+   ------------------------- */
+function persistAll(){
+  saveJSON(STORAGE_KEYS.LOGS, analysisLogs);
+  saveJSON(STORAGE_KEYS.ACTIONS, actionLogs);
+  saveJSON(STORAGE_KEYS.SETTINGS, settings);
+}
+
+/* -------------------------
+   Main analysis flow (debounced)
+   ------------------------- */
+function _runAnalysis(opts){
+  // validate minimal inputs
+  const attempts = Number(opts.attempts) || 0;
+  if(attempts < 0) return;
+
+  const { percent, level, reasons } = calculateRisk(opts);
+
+  const record = {
+    percent, level, reasons, time: nowTime(),
+    meta:{ location: opts.location, device: opts.device, attempts, timeOfDay: opts.timeOfDay, browser: opts.browser }
+  };
+
+  analysisLogs.push(record);
+  // keep memory small
+  if(analysisLogs.length > 1000) analysisLogs.shift();
+
+  updateStats(record);
+  renderLog();
+  persistAll();
+
+  // UI result
+  resultBox.style.display = 'block';
+  resultBox.className = 'result-box ' + (level==='منخفض' ? 'result-safe' : level==='متوسط' ? 'result-warn' : 'result-danger');
+  resultBox.innerHTML = `<div>• الأسباب المحتملة: ${reasons.length ? escapeHtml(reasons.join('، ')) : 'لا توجد'}<br>• احتمالية الخطر: <strong>${percent}%</strong><br>• مستوى الخطر: <strong>${escapeHtml(level)}</strong></div>`;
+
+  // progress bar
+  riskFill.style.width = percent + '%';
+  riskFill.setAttribute('aria-valuenow', percent);
+  if(percent < 40) riskFill.style.background = 'linear-gradient(90deg,#2d6a4f,#66b08a)';
+  else if(percent < 70) riskFill.style.background = 'linear-gradient(90deg,#d4aa00,#f0c65a)';
+  else riskFill.style.background = 'linear-gradient(90deg,#b30000,#ff6b6b)';
+
+  // Alerts & effects
+  if(percent >= settings.thresholds.high){
+    showTopAlert('هجوم حرج مكتشف — يتم اتخاذ إجراءات تلقائية!', 'red');
+    addAlert('هجوم حرج: ' + percent + '%');
+    flashOn(600);
+    shakeBody();
+    if(settings.alertSoundEnabled){
+      alertSound.currentTime = 0;
+      alertSound.play().catch(()=>{/* autoplay blocked — user must interact */});
+    }
+    // simulate automatic critical action
+    actionLogs.unshift({action:'تعليق الجلسة (تلقائي)', type:'خطر', time: nowTime()});
+    renderActionLog();
+  } else if(percent >= settings.thresholds.medium){
+    showTopAlert('نشاط مشبوه عالي — تحقق فوري مطلوب', 'yellow');
+    addAlert('نشاط عالي: ' + percent + '%');
+    if(settings.alertSoundEnabled){ alertSound.currentTime = 0; alertSound.play().catch(()=>{}); }
+  } else if(percent >= settings.thresholds.low){
+    showTopAlert('نشاط مشبوه — راقب الحالة', 'yellow');
+    addAlert('نشاط متوسط: ' + percent + '%');
+  } else {
+    showTopAlert('الحالة طبيعية ✓', 'green');
+  }
+}
+const runAnalysis = debounce(_runAnalysis, 220);
+
+/* -------------------------
+   Scenario simulation (non-blocking)
+   ------------------------- */
+function simulateSequence(){
+  const scenarios = [
+    {location:'sa', device:'no', attempts:1, timeOfDay:'day', browser:'chrome'},
+    {location:'sa', device:'yes', attempts:2, timeOfDay:'night', browser:'chrome'},
+    {location:'other', device:'yes', attempts:6, timeOfDay:'dawn', browser:'other'},
+    {location:'other', device:'no', attempts:12, timeOfDay:'dawn', browser:'other'},
+  ];
+  let i=0;
+  const runNext = ()=>{
+    if(i>=scenarios.length) return;
+    const s=scenarios[i++];
+    // reflect in form UI
+    document.getElementById('location').value = s.location;
+    document.getElementById('device').value = s.device;
+    document.getElementById('attempts').value = s.attempts;
+    document.getElementById('time').value = s.timeOfDay;
+    document.getElementById('browser').value = s.browser;
+    _runAnalysis(s);
+    setTimeout(runNext, 700);
+  };
+  runNext();
+}
+
+/* -------------------------
+   Actions (simulate + log)
+   ------------------------- */
+function executeAction(action){
+  const actionMsg = document.getElementById('actionMsg');
+  actionMsg.style.display = 'block';
+  let color = { 'تعليق الجلسة':'#b30000','طلب رمز إضافي':'#d4aa00','تبليغ الجهات الأمنية':'#0f6b37' }[action] || '#0f6b37';
+  actionMsg.style.background = color;
+  actionMsg.innerText = `⏳ جاري تنفيذ: ${action}...`;
+  showTopAlert(`جاري تنفيذ: ${action}`, action==='تعليق الجلسة' ? 'red' : (action==='طلب رمز إضافي' ? 'yellow' : 'green'));
+
+  setTimeout(()=>{
+    actionMsg.innerText = `✅ تم تنفيذ: ${action} (محاكاة)`;
+    actionLogs.unshift({action, type: (action==='تعليق الجلسة'?'خطر': action==='طلب رمز إضافي'?'متوسط':'آمن'), time: nowTime()});
+    if(actionLogs.length > 200) actionLogs.pop();
+    renderActionLog();
+    persistAll();
+  }, 1100);
+}
+
+/* -------------------------
+   Reports & export
+   ------------------------- */
+function generateTXTReport(){
+  const title = 'تقرير نظام حصانة - تحليل محاكاة\n';
+  const meta = `الفريق: حصانة\nالأعضاء: ماريا المعاوي, داليا القحطاني\nالتاريخ: ${new Date().toLocaleString('ar-SA')}\n\n`;
+  let body = 'سجل التحليلات (آخر 20):\n';
+  analysisLogs.slice(-20).reverse().forEach((r,i)=>{
+    body += `${i+1}. ${r.time} — ${r.level} — ${r.percent}% — أسباب: ${r.reasons.join('; ')}\n`;
+  });
+  body += '\nسجل الإجراءات (آخر 20):\n';
+  actionLogs.slice(0,20).forEach((a,i)=>{
+    body += `${i+1}. ${a.time} — ${a.action} — ${a.type}\n`;
+  });
+  body += '\nالتأثير المتوقع:\n- تقليل محاولات الدخول المشبوهة ~40% خلال أول 6 أشهر بعد التكامل.\n- رفع دقة اكتشاف الأنشطة غير الطبيعية.\n\nختم الفريق: حصانة\n';
+
+  const txt = title + meta + body;
+  const blob = new Blob([txt], {type: 'text/plain;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `HISANAH_report_${new Date().toISOString().slice(0,19)}.txt`;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function exportJSON(){
+  const payload = { generatedAt: new Date().toISOString(), analysisLogs, actionLogs, settings };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `HISANAH_export_${new Date().toISOString().slice(0,19)}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+
+/* -------------------------
+   Clear data (with confirmation)
+   ------------------------- */
+function clearAllData(){
+  if(!confirm('هل متأكدة إنك تبينيمسح كل السجلات؟ هذا الإجراء نهائي.')) return;
+  analysisLogs = []; actionLogs = []; stats = { total:0, sumPercent:0, max:0 };
+  persistAll();
+  renderLog(); renderActionLog(); statTotal.innerText = 0; statMax.innerText = '0%'; statAvg.innerText = '0%';
+  addAlert('تم مسح السجلات يدوياً');
+  showTopAlert('تم مسح السجلات', 'green');
+}
+
+/* -------------------------
+   Initialize UI & bind events
+   ------------------------- */
+function initUI(){
+  // tabs (data-tab)
+  document.querySelectorAll('nav button').forEach(b=>{
+    b.addEventListener('click', ()=> {
+      document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      document.querySelectorAll('main section').forEach(s=>s.style.display='none');
+      document.getElementById(b.dataset.tab).style.display='block';
+      window.scrollTo({top:0, behavior:'smooth'});
+    });
+  });
+
+  // buttons
+  document.getElementById('analyzeBtn').addEventListener('click', ()=> {
+    const opts = {
+      location: document.getElementById('location').value,
+      device: document.getElementById('device').value,
+      attempts: Number(document.getElementById('attempts').value) || 0,
+      timeOfDay: document.getElementById('time').value,
+      browser: document.getElementById('browser').value
+    };
+    runAnalysis(opts);
+  });
+
+  document.getElementById('simulateBtn').addEventListener('click', ()=> simulateSequence());
+
+  enableSoundBtn.addEventListener('click', ()=>{
+    settings.alertSoundEnabled = !settings.alertSoundEnabled;
+    persistAll();
+    enableSoundBtn.innerText = settings.alertSoundEnabled ? '🔕 إيقاف صوت التنبيهات' : '🔊 تفعيل صوت التنبيهات';
+    // try play once to get permission
+    if(settings.alertSoundEnabled){
+      alertSound.currentTime = 0;
+      alertSound.play().catch(()=>{ /* autoplay blocked — user allowed by clicking button already */ });
+    }
+  });
+
+  document.getElementById('actionLock').addEventListener('click', ()=> executeAction('تعليق الجلسة'));
+  document.getElementById('action2fa').addEventListener('click', ()=> executeAction('طلب رمز إضافي'));
+  document.getElementById('actionReport').addEventListener('click', ()=> executeAction('تبليغ الجهات الأمنية'));
+
+  document.getElementById('genReport').addEventListener('click', ()=> generateTXTReport());
+  document.getElementById('downloadReport').addEventListener('click', ()=> generateTXTReport());
+  document.getElementById('exportJSON').addEventListener('click', ()=> exportJSON());
+  document.getElementById('clearData').addEventListener('click', ()=> clearAllData());
+
+  // keyboard accessibility for nav: allow Enter key
+  document.querySelectorAll('nav button').forEach(b => {
+    b.addEventListener('keydown', (e)=> { if(e.key === 'Enter' || e.key === ' ') b.click(); });
+  });
+
+  // initial renders
+  renderLog(); renderActionLog();
+  statTotal.innerText = stats.total || 0;
+  statMax.innerText = (stats.max || 0) + '%';
+  statAvg.innerText = stats.total ? Math.round(stats.sumPercent / stats.total) + '%' : '0%';
+
+  // set enableSound button text
+  enableSoundBtn.innerText = settings.alertSoundEnabled ? '🔕 إيقاف صوت التنبيهات' : '🔊 تفعيل صوت التنبيهات';
+}
+
+initUI();
+
+/* ensure state saved periodically (in case of many actions) */
+setInterval(persistAll, 5000);
+
+</script>
+
+</body>
+</html>
